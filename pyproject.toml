@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling==1.29.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-apple-notes-direct"
+version = "1.0.0"
+description = "Local macOS Apple Notes control over MCP with attachment-preserving edits."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+classifiers = ["Operating System :: MacOS", "Programming Language :: Python :: 3"]
+dependencies = ["mcp==2.3.0", "fastmcp==4.2.7"]
+
+[project.urls]
+Repository = "https://github.com/signatureservices/apple-notes-mcp"
+Issues = "https://github.com/signatureservices/apple-notes-mcp/issues"
+
+[project.scripts]
+apple_notes_direct = "mcp_apple_notes_direct.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.14,<1", "build>=1,<2", "twine>=6,<7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_apple_notes_direct"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/docs", "/_tools", "/_templates", "/README.md", "/AGENTS.md", "/CLAUDE.md", "/CONTEXT.md", "/CONTRIBUTING.md", "/SECURITY.md", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/pyproject.toml", "/uv.lock"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/protocol"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
