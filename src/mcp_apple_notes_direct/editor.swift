@@ -2,8 +2,7 @@
 import AppKit
 import ApplicationServices
 
-struct Paragraph: Decodable { let text: String; let level: Int }
-struct Request: Decodable { let paragraphs: [Paragraph]?; let note_id: String; let expected_text: String; let text: String; let mode: String?; let old_text: String?; let html: String? }
+struct Request: Decodable { let note_id: String; let expected_text: String; let text: String; let mode: String?; let old_text: String?; let markdown: String? }
 enum Failure: Error { case message(String) }
 func fail(_ s: String) throws -> Never { throw Failure.message(s) }
 func attr(_ e: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -66,9 +65,9 @@ do {
         guard source.range(of: old, range: remaining).location == NSNotFound else {
             try fail("TARGET: Text matches more than once; supply a unique passage.")
         }
-        if request.html != nil {
-            // Include terminal paragraph separators, otherwise Notes retains the old list style.
-            // Stop before attachments and never consume following visible text.
+        if request.markdown != nil {
+            // Clear trailing separators only at note end. Keep the separator before an
+            // attachment: Markdown import otherwise inherits its paragraph style.
             let end = NSMaxRange(target)
             var cursor = end
             while cursor < source.length {
@@ -76,7 +75,7 @@ do {
                 if unit != 10 && unit != 13 && unit != 0x2028 && unit != 0x2029 { break }
                 cursor += 1
             }
-            if cursor == source.length || source.character(at: cursor) == 0xfffc {
+            if cursor == source.length {
                 target.length += cursor - end
             }
         }
@@ -88,18 +87,7 @@ do {
         AXUIElementSetAttributeValue(editor, kAXSelectedTextRangeAttribute as CFString, selection) == .success else { try fail("Could not place the insertion point.") }
     try selected(request.note_id)
     guard attr(editor, kAXValueAttribute) as? String == before else { try fail("CONFLICT: Editor changed before insertion.") }
-    if let html = request.html {
-        var subheadingCommand: AXUIElement?
-        if request.paragraphs?.contains(where: { $0.level == 3 }) == true {
-            guard let bar = attr(root, kAXMenuBarAttribute) else { try fail("Native menu bar unavailable.") }
-            let menus = attr(bar as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement] ?? []
-            guard let format = menus.first(where: { attr($0, kAXTitleAttribute) as? String == "Format" }),
-                let menu = (attr(format, kAXChildrenAttribute) as? [AXUIElement])?.first,
-                let subheading = (attr(menu, kAXChildrenAttribute) as? [AXUIElement])?.first(where: { attr($0, kAXTitleAttribute) as? String == "Subheading" }) else {
-                try fail("UNSUPPORTED: Native Subheading command unavailable. No paste was attempted.")
-            }
-            subheadingCommand = subheading
-        }
+    if let markdown = request.markdown {
         // Preserve all clipboard representations. Do not overwrite a newer user copy.
         let board = NSPasteboard.general
         let saved = (board.pasteboardItems ?? []).map { item in
@@ -110,8 +98,7 @@ do {
         }
         board.clearContents()
         let item = NSPasteboardItem()
-        item.setString(html, forType: .html)
-        item.setString(addition, forType: .string)
+        item.setString(markdown, forType: .string)
         board.writeObjects([item])
         let ourChange = board.changeCount
         defer {
@@ -145,9 +132,9 @@ do {
         guard let edit = menus.first(where: { attr($0, kAXTitleAttribute) as? String == "Edit" }),
             AXUIElementPerformAction(edit, kAXPressAction as CFString) == .success,
             let menu = (attr(edit, kAXChildrenAttribute) as? [AXUIElement])?.first,
-            let paste = (attr(menu, kAXChildrenAttribute) as? [AXUIElement])?.first(where: { attr($0, kAXTitleAttribute) as? String == "Paste" }),
+            let paste = (attr(menu, kAXChildrenAttribute) as? [AXUIElement])?.first(where: { attr($0, kAXTitleAttribute) as? String == "Paste as Markdown" }),
             AXUIElementPerformAction(paste, kAXPressAction as CFString) == .success else {
-            try fail("UNSUPPORTED: Native Edit > Paste is unavailable. Requires English Notes menus.")
+            try fail("UNSUPPORTED: Native Edit > Paste as Markdown is unavailable. Requires Notes with this command and English menus.")
         }
         func tokens(_ text: String) -> [String] {
             text.replacingOccurrences(of: "\u{fffc}", with: " ").components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty && $0 != "•" }
@@ -161,40 +148,6 @@ do {
         guard tokens(after) == tokens(expectedAfter),
             after.filter({ $0 == "\u{fffc}" }).count == before.filter({ $0 == "\u{fffc}" }).count else {
             try fail("VERIFY: Rich text content differs from expected result. Inspect; do not retry.")
-        }
-        // HTML import maps h3 to Heading. Apply Notes' actual Subheading style.
-        // Walk every inserted paragraph in order, including repeated labels.
-        if let paragraphs = request.paragraphs, paragraphs.contains(where: { $0.level == 3 }) {
-            guard let subheading = subheadingCommand else { try fail("Native Subheading command unavailable.") }
-            let pasted = after as NSString
-            var cursor = target.location
-            for paragraph in paragraphs {
-                let found = pasted.range(of: paragraph.text, range: NSRange(location: cursor, length: pasted.length - cursor))
-                guard found.location != NSNotFound else { try fail("VERIFY: Pasted paragraph not found. Inspect before retrying.") }
-                cursor = NSMaxRange(found)
-                if paragraph.level != 3 { continue }
-                try selected(request.note_id)
-                guard attr(editor, kAXValueAttribute) as? String == after else { try fail("CONFLICT: Editor changed before styling.") }
-                var headingRange = CFRange(location: found.location, length: found.length)
-                guard let value = AXValueCreate(.cfRange, &headingRange),
-                    AXUIElementSetAttributeValue(editor, kAXSelectedTextRangeAttribute as CFString, value) == .success else {
-                    try fail("Could not select the Subheading paragraph.")
-                }
-                try selected(request.note_id)
-                var checkedRange = CFRange()
-                guard let selectedRange = attr(editor, kAXSelectedTextRangeAttribute),
-                    CFGetTypeID(selectedRange) == AXValueGetTypeID(),
-                    AXValueGetValue(selectedRange as! AXValue, .cfRange, &checkedRange),
-                    checkedRange.location == headingRange.location,
-                    checkedRange.length == headingRange.length else {
-                    try fail("CONFLICT: Subheading selection changed before styling.")
-                }
-                guard attr(editor, kAXValueAttribute) as? String == after,
-                    AXUIElementPerformAction(subheading, kAXPressAction as CFString) == .success else {
-                    try fail("VERIFY: Could not apply Subheading. Inspect before retrying.")
-                }
-            }
-            guard attr(editor, kAXValueAttribute) as? String == after else { try fail("VERIFY: Text changed while styling. Inspect before retrying.") }
         }
     } else {
         guard AXUIElementSetAttributeValue(editor, kAXSelectedTextAttribute as CFString, addition as CFString) == .success else { try fail("Native insertion failed. Inspect the note before retrying.") }

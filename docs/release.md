@@ -26,6 +26,7 @@ a disposable Notes account and the required permissions:
 APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/live_smoke.py
 APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/attachment_append.py
 APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/rich_text.py
+APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/section_formatting.py
 # Bring an app other than Notes to the foreground first.
 APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/background.py
 ```

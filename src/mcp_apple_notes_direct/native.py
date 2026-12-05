@@ -6,7 +6,12 @@ import os
 import signal
 import sys
 from pathlib import Path
-from .formatting import render_markdown, paragraph_styles, verify_heading_styles
+from .formatting import (
+    render_markdown,
+    paragraph_styles,
+    verify_heading_styles,
+    render_native_markdown,
+)
 import re
 
 _lock = asyncio.Lock()
@@ -58,9 +63,11 @@ async def run_notes(action: str, **params) -> dict:
         allow_ui = params.pop("allow_ui", True)
         rich_html = None
         paragraphs = None
+        native_markdown = None
         if action == "update" and params.get("content_format") == "markdown":
             if params.get("mode") != "replace_text":
                 raise ValueError("Formatted content requires replace_text and exact old_text.")
+            native_markdown = render_native_markdown(params["text"])
             paragraphs = paragraph_styles(params["text"])
             rich_html, rendered_text = render_markdown(params["text"])
             params["text"] = rendered_text
@@ -93,8 +100,7 @@ async def run_notes(action: str, **params) -> dict:
                     {
                         "note_id": params["note_id"],
                         "expected_text": before["text"],
-                        "html": rich_html,
-                        "paragraphs": paragraphs,
+                        "markdown": native_markdown,
                         "text": params["text"],
                         "mode": params["mode"],
                         "old_text": params.get("old_text"),

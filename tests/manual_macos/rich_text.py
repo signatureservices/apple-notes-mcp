@@ -92,9 +92,7 @@ async def main():
                     and "<ul" in after["html"]
                     and "<b>" in after["html"]
                 ), after["html"]
-                assert after["html"].count("<h3><b>Actions</b></h3>") == 2, (
-                    "Subheading was downgraded"
-                )
+                assert after["html"].count("<h3>") == 2, "Subheading was downgraded"
                 assert "\n\n" in after["text"], "No paragraph spacing survived Notes import"
                 assert "<literal>" in after["text"] and "Unicode ✓" in after["text"]
                 assert before["attachment_count"] == after["attachment_count"]
@@ -121,7 +119,7 @@ async def main():
                     allow_ui=True,
                 )
                 appended = await call("read_note", note_id=n["id"])
-                assert appended["html"].count("<h3><b>Actions</b></h3>") == 2
+                assert appended["html"].count("<h3>") == 2
                 assert appended["text"].rstrip().endswith("Native appended sentence")
                 subprocess.run(
                     [

@@ -7,6 +7,7 @@ Blank paragraphs are intentional: Notes discards most imported CSS margins.
 from html.parser import HTMLParser
 import html
 import re
+import string
 
 
 def render_markdown(text: str) -> tuple[str, str]:
@@ -113,4 +114,38 @@ def verify_heading_styles(saved_html: str, paragraphs: list[dict], prefix_text: 
             raise RuntimeError(
                 "VERIFY: Requested heading styles did not persist. Inspect before retrying."
             )
+        if (
+            not paragraph["level"]
+            and actual
+            and any(
+                start < actual[-1].end() and end > actual[0].start()
+                for start, end, _ in parser.headings
+            )
+        ):
+            raise RuntimeError("VERIFY: Body text became a heading. Inspect before retrying.")
         cursor += len(expected)
+
+
+def render_native_markdown(text: str) -> str:
+    """Escape unsupported syntax before sending our subset to Notes' native importer."""
+
+    def escape(value):
+        return "".join("\\" + c if c in string.punctuation else c for c in value)
+
+    blocks = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        heading = re.fullmatch(r"(#{1,3}) (.+)", line)
+        bullet = re.fullmatch(r"[*-] (.+)", line)
+        content = heading[2] if heading else bullet[1] if bullet else line
+        parts = re.split(r"(\*\*.+?\*\*)", content)
+        rendered = "".join(
+            "**" + escape(part[2:-2]) + "**"
+            if part.startswith("**") and part.endswith("**") and len(part) > 4
+            else escape(part)
+            for part in parts
+        )
+        prefix = heading[1] + " " if heading else "* " if bullet else ""
+        blocks.append(prefix + rendered)
+    return "\n\n".join(blocks) + "\n"

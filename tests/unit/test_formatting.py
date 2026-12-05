@@ -60,3 +60,19 @@ def test_heading_styles_are_scoped_to_inserted_passage():
         verify_heading_styles(outside + wrong + outside, plan, "Same\n")
     correct = "<h2>Same</h2><h3><b>Same</b></h3><div>Body</div><h3>Same</h3>"
     verify_heading_styles(outside + correct + outside, plan, "Same\n")
+
+
+def test_native_markdown_keeps_unsupported_syntax_literal():
+    from mcp_apple_notes_direct.formatting import render_native_markdown
+
+    result = render_native_markdown("### tool-drive\n\n[Description] <literal>\n\n* **Bold** & 雪")
+    assert result == "### tool\\-drive\n\n\\[Description\\] \\<literal\\>\n\n* **Bold** \\& 雪\n"
+
+
+def test_body_promotion_is_rejected():
+    import pytest
+    from mcp_apple_notes_direct.formatting import paragraph_styles, verify_heading_styles
+
+    plan = paragraph_styles("### Skill\nDescription")
+    with pytest.raises(RuntimeError, match="Body text became a heading"):
+        verify_heading_styles("<h3>Skill</h3><h2>Description</h2>", plan)

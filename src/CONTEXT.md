@@ -8,7 +8,7 @@
 ## Process
 Edit the package under src. server.py owns tool schemas; native.py owns process
 and mutation routing; notes.js owns OSA calls; editor.swift owns selected native
-text edits; formatting.py owns the supported markup subset. Never write a Notes
+text edits; formatting.py owns the supported markup subset and native-import escaping. Never write a Notes
 database or whole-body HTML for notes with attachments. Do not load private notes.
 
 ## Outputs

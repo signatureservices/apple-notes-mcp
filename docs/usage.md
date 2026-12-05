@@ -13,14 +13,15 @@
 Supported markup is # through ### headings, **bold**, and * or - bullet lines.
 Raw HTML is escaped; images, tables, links, nested lists, and full Markdown syntax
 are not implemented. Use concise sections and spaced bullets. # creates Title,
-## creates Heading, and ### creates native Subheading. The connector applies
-Subheading automatically after paste and checks the saved heading labels and styles.
+## creates Heading, and ### creates native Subheading. Notes imports the paragraph styles through Paste as Markdown. The connector checks
+heading levels and confirms that body paragraphs remain outside headings.
 Plain mode inserts literal text. Do not send Markdown in plain mode expecting rendered formatting.
 
 When replacing a transcript with a summary, replace that exact passage; do not
 append unless the user wants both. Preserve a title, date, recording, or other text
 outside the selected passage. Formatted terminal replacements may include trailing
-paragraph separators to avoid retaining an empty list item, but never an attachment.
+paragraph separators at note end. Separators before attachments are retained to
+keep their paragraph style separate from the inserted content.
 
 ## Synthetic client check
 

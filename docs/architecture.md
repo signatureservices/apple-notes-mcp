@@ -4,14 +4,16 @@ The Python MCP server uses stdio. Tool schemas live in server.py. native.py
 serializes operations within that process and exchanges JSON with fixed local
 resources. notes.js calls the public Notes scripting interface through osascript.
 editor.swift uses macOS Accessibility for exact selected-text changes. formatting.py
-converts a deliberately small markup subset to escaped HTML with explicit spacing.
+limits input to the documented subset and escapes unsupported Markdown syntax.
 
-Plain-note appends and attachment-free body replacements use Notes' scripting HTML body. Attachment appends
-and exact-text replacements use the native editor. Formatted edits use the native
-Paste command with clipboard preservation, note/selection checks, content readback,
-and attachment-identity checks. Third-level headings receive the native Subheading
-command because HTML import can map them to Heading. Ordered paragraph locations
-keep repeated labels separate; readback checks the requested heading text and style. They never rewrite an attached note's whole body.
+Plain-note appends and attachment-free body replacements use Notes scripting.
+Appends to formatted notes or notes with attachments, and exact-text replacements,
+use the native editor. Formatted replacement uses Notes' Paste as Markdown command
+with clipboard preservation, note/selection checks, and content readback. This
+imports paragraph styles together instead of relying on HTML import followed by
+separate style commands. Readback checks both requested heading levels and that
+body paragraphs did not become headings. Attachment identities are checked too.
+
 The `allow_ui=false` guard rejects editor routes before `prepare_append` can show
 a note. Editor discovery skips note lists, folder outlines, toolbars, and menus.
 Native tests export their own synthetic audio to compare its bytes before and after.
