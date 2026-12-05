@@ -6,7 +6,7 @@ import os
 import signal
 import sys
 from pathlib import Path
-from .formatting import render_markdown
+from .formatting import render_markdown, paragraph_styles, verify_heading_styles
 import re
 
 _lock = asyncio.Lock()
@@ -55,15 +55,23 @@ async def run_notes(action: str, **params) -> dict:
     if sys.platform != "darwin":
         raise RuntimeError("Apple Notes operations require macOS with the Notes app.")
     async with _lock:
+        allow_ui = params.pop("allow_ui", True)
         rich_html = None
+        paragraphs = None
         if action == "update" and params.get("content_format") == "markdown":
             if params.get("mode") != "replace_text":
                 raise ValueError("Formatted content requires replace_text and exact old_text.")
+            paragraphs = paragraph_styles(params["text"])
             rich_html, rendered_text = render_markdown(params["text"])
             params["text"] = rendered_text
         if action == "update" and params.get("mode") in ("append", "replace_text"):
             before = await _script("snapshot", note_id=params["note_id"])
             if before["attachment_ids"] or params["mode"] == "replace_text":
+                if not allow_ui:
+                    raise ValueError(
+                        "BACKGROUND: This edit requires the Notes editor. "
+                        "No change was made. Retry with allow_ui=true only when window interaction is acceptable."
+                    )
                 # No body assignment on this path: it removes attachments in Notes.
                 before = await _script(
                     "prepare_append",
@@ -78,6 +86,7 @@ async def run_notes(action: str, **params) -> dict:
                         "note_id": params["note_id"],
                         "expected_text": before["text"],
                         "html": rich_html,
+                        "paragraphs": paragraphs,
                         "text": params["text"],
                         "mode": params["mode"],
                         "old_text": params.get("old_text"),
@@ -97,10 +106,12 @@ async def run_notes(action: str, **params) -> dict:
                     )
                 if rich_html:
                     saved = await _script("read", note_id=params["note_id"], max_chars=200000)
-                    for tag in ("h1", "h2", "h3", "ul", "b"):
-                        saved_tag = "h[23]" if tag == "h3" else tag
+                    verify_heading_styles(
+                        saved["html"], paragraphs, before["text"].split(params["old_text"], 1)[0]
+                    )
+                    for tag in ("ul", "b"):
                         if "<" + tag + ">" in rich_html and not re.search(
-                            r"<" + saved_tag + r"(?:\s|>)", saved["html"]
+                            r"<" + tag + r"(?:\s|>)", saved["html"]
                         ):
                             raise RuntimeError(
                                 "VERIFY: Native formatting did not persist; inspect before retrying."

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Apply native Subheading for ### headings while preserving existing paste spacing.
+- Verify heading labels and levels, including repeated labels.
+- Add `allow_ui=false` for updates that must not open the Notes editor.
+- Limit editor discovery to window content, skipping lists and menus.
+
 ## 1.0.0 — unreleased candidate
 
 - Local stdio Notes tools with revision checks and exact note identifiers.

@@ -96,3 +96,41 @@ async def test_changed_attachment_identity_is_failure(monkeypatch):
             old_text="Old",
             text="New",
         )
+
+
+@pytest.mark.parametrize("mode,attachments", [("append", ["audio"]), ("replace_text", [])])
+async def test_background_only_refuses_editor_before_show_or_write(monkeypatch, mode, attachments):
+    monkeypatch.setattr(native.sys, "platform", "darwin")
+    script = AsyncMock(return_value={"attachment_ids": attachments})
+    edit = AsyncMock()
+    monkeypatch.setattr(native, "_script", script)
+    monkeypatch.setattr(native, "_process", edit)
+    with pytest.raises(ValueError, match="BACKGROUND"):
+        await native.run_notes(
+            "update",
+            mode=mode,
+            note_id="fixture",
+            text="New",
+            old_text="Old",
+            expected_modified="now",
+            allow_ui=False,
+        )
+    assert [c.args[0] for c in script.call_args_list] == ["snapshot"]
+    edit.assert_not_called()
+
+
+async def test_background_only_allows_scripted_body_replace(monkeypatch):
+    monkeypatch.setattr(native.sys, "platform", "darwin")
+    script = AsyncMock(return_value={"id": "fixture"})
+    monkeypatch.setattr(native, "_script", script)
+    await native.run_notes(
+        "update",
+        mode="replace",
+        note_id="fixture",
+        text="New",
+        expected_modified="now",
+        allow_ui=False,
+    )
+    script.assert_awaited_once_with(
+        "update", mode="replace", note_id="fixture", text="New", expected_modified="now"
+    )

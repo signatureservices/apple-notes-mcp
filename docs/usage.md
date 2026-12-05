@@ -12,9 +12,10 @@
 
 Supported markup is # through ### headings, **bold**, and * or - bullet lines.
 Raw HTML is escaped; images, tables, links, nested lists, and full Markdown syntax
-are not implemented. Use concise sections and spaced bullets. Notes may normalize
-third-level headings to its second-level heading style. Plain mode inserts literal
-text. Do not send Markdown in plain mode expecting rendered formatting.
+are not implemented. Use concise sections and spaced bullets. # creates Title,
+## creates Heading, and ### creates native Subheading. The connector applies
+Subheading automatically after paste and checks the saved heading labels and styles.
+Plain mode inserts literal text. Do not send Markdown in plain mode expecting rendered formatting.
 
 When replacing a transcript with a summary, replace that exact passage; do not
 append unless the user wants both. Preserve a title, date, recording, or other text
@@ -28,3 +29,20 @@ a short heading and two bullets using native formatting, then repeat the same ed
 Verify two bullets with no empty third item. Delete only the exact fixture ID after
 reading its latest timestamp. Deletion may leave the fixture in Recently Deleted.
 For audio preservation, use the opt-in fixture tests in [release](release.md).
+
+## Background operations
+
+Reads, searches, folder operations, note creation, moves, deletes, and ordinary
+attachment-free append/body replacement use Notes scripting without activating
+its window. Notes must be installed and may launch in the background; macOS can
+still display an initial permission prompt.
+
+Set `allow_ui=false` on `update_note` to require a scripting-only edit. Exact text
+replacement and appending to notes with attachments are refused before opening
+the editor or changing content. This prevents an agent from silently bringing
+Notes forward. It does not convert an editor operation into a background operation.
+
+With the default `allow_ui=true`, editor edits can bring Notes forward, select
+text, and temporarily use the clipboard. Do not type or change Notes selection
+while such an edit runs. The connector preserves clipboard contents unless the
+user copies something newer during the operation.

@@ -58,7 +58,7 @@ async def main():
                     capture_output=True,
                 )
                 before = await call("read_note", note_id=n["id"])
-                markdown = "# Meeting\n\n**Focus:** Readability.\n\n## Decisions\n\n* First long item.\n* Second item with <literal> & Unicode ✓.\n\n### Actions\n\n* Confirm ownership.\n* Confirm timing."
+                markdown = "# Meeting\n\n**Focus:** Readability.\n\n## Actions\n\n* First long item.\n* Second item with <literal> & Unicode ✓.\n\n### Actions\n\n* Confirm ownership.\n\n### Actions\n\n* Confirm timing."
                 await call(
                     "update_note",
                     note_id=n["id"],
@@ -92,6 +92,9 @@ async def main():
                     and "<ul" in after["html"]
                     and "<b>" in after["html"]
                 ), after["html"]
+                assert after["html"].count("<h3><b>Actions</b></h3>") == 2, (
+                    "Subheading was downgraded"
+                )
                 assert "\n\n" in after["text"], "No paragraph spacing survived Notes import"
                 assert "<literal>" in after["text"] and "Unicode ✓" in after["text"]
                 assert before["attachment_count"] == after["attachment_count"]

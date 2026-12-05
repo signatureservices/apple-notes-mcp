@@ -2,7 +2,8 @@
 import AppKit
 import ApplicationServices
 
-struct Request: Decodable { let note_id: String; let expected_text: String; let text: String; let mode: String?; let old_text: String?; let html: String? }
+struct Paragraph: Decodable { let text: String; let level: Int }
+struct Request: Decodable { let paragraphs: [Paragraph]?; let note_id: String; let expected_text: String; let text: String; let mode: String?; let old_text: String?; let html: String? }
 enum Failure: Error { case message(String) }
 func fail(_ s: String) throws -> Never { throw Failure.message(s) }
 func attr(_ e: AXUIElement, _ key: String) -> CFTypeRef? {
@@ -12,7 +13,9 @@ func attr(_ e: AXUIElement, _ key: String) -> CFTypeRef? {
 }
 func editors(_ e: AXUIElement, depth: Int = 0) -> [AXUIElement] {
     if depth > 25 { return [] }
-    if attr(e, kAXRoleAttribute) as? String == kAXTextAreaRole,
+    let role = attr(e, kAXRoleAttribute) as? String ?? ""
+    if [kAXOutlineRole, kAXTableRole, kAXToolbarRole, kAXMenuBarRole, kAXMenuRole].contains(role) { return [] }
+    if role == kAXTextAreaRole,
        (attr(e, kAXIdentifierAttribute) as? String ?? "").hasPrefix("Note[id=") { return [e] }
     return (attr(e, kAXChildrenAttribute) as? [AXUIElement] ?? []).flatMap { editors($0, depth: depth + 1) }
 }
@@ -39,7 +42,7 @@ do {
     AXUIElementSetMessagingTimeout(root, 5)
     var matches: [AXUIElement] = []
     for _ in 0..<20 {
-        matches = editors(root)
+        matches = (attr(root, kAXWindowsAttribute) as? [AXUIElement] ?? []).flatMap { editors($0) }
         if matches.count == 1, normalized(attr(matches[0], kAXValueAttribute) as? String ?? "") == normalized(request.expected_text) { break }
         Thread.sleep(forTimeInterval: 0.1)
     }
@@ -86,6 +89,17 @@ do {
     try selected(request.note_id)
     guard attr(editor, kAXValueAttribute) as? String == before else { try fail("CONFLICT: Editor changed before insertion.") }
     if let html = request.html {
+        var subheadingCommand: AXUIElement?
+        if request.paragraphs?.contains(where: { $0.level == 3 }) == true {
+            guard let bar = attr(root, kAXMenuBarAttribute) else { try fail("Native menu bar unavailable.") }
+            let menus = attr(bar as! AXUIElement, kAXChildrenAttribute) as? [AXUIElement] ?? []
+            guard let format = menus.first(where: { attr($0, kAXTitleAttribute) as? String == "Format" }),
+                let menu = (attr(format, kAXChildrenAttribute) as? [AXUIElement])?.first,
+                let subheading = (attr(menu, kAXChildrenAttribute) as? [AXUIElement])?.first(where: { attr($0, kAXTitleAttribute) as? String == "Subheading" }) else {
+                try fail("UNSUPPORTED: Native Subheading command unavailable. No paste was attempted.")
+            }
+            subheadingCommand = subheading
+        }
         // Preserve all clipboard representations. Do not overwrite a newer user copy.
         let board = NSPasteboard.general
         let saved = (board.pasteboardItems ?? []).map { item in
@@ -147,6 +161,40 @@ do {
         guard tokens(after) == tokens(expectedAfter),
             after.filter({ $0 == "\u{fffc}" }).count == before.filter({ $0 == "\u{fffc}" }).count else {
             try fail("VERIFY: Rich text content differs from expected result. Inspect; do not retry.")
+        }
+        // HTML import maps h3 to Heading. Apply Notes' actual Subheading style.
+        // Walk every inserted paragraph in order, including repeated labels.
+        if let paragraphs = request.paragraphs, paragraphs.contains(where: { $0.level == 3 }) {
+            guard let subheading = subheadingCommand else { try fail("Native Subheading command unavailable.") }
+            let pasted = after as NSString
+            var cursor = target.location
+            for paragraph in paragraphs {
+                let found = pasted.range(of: paragraph.text, range: NSRange(location: cursor, length: pasted.length - cursor))
+                guard found.location != NSNotFound else { try fail("VERIFY: Pasted paragraph not found. Inspect before retrying.") }
+                cursor = NSMaxRange(found)
+                if paragraph.level != 3 { continue }
+                try selected(request.note_id)
+                guard attr(editor, kAXValueAttribute) as? String == after else { try fail("CONFLICT: Editor changed before styling.") }
+                var headingRange = CFRange(location: found.location, length: found.length)
+                guard let value = AXValueCreate(.cfRange, &headingRange),
+                    AXUIElementSetAttributeValue(editor, kAXSelectedTextRangeAttribute as CFString, value) == .success else {
+                    try fail("Could not select the Subheading paragraph.")
+                }
+                try selected(request.note_id)
+                var checkedRange = CFRange()
+                guard let selectedRange = attr(editor, kAXSelectedTextRangeAttribute),
+                    CFGetTypeID(selectedRange) == AXValueGetTypeID(),
+                    AXValueGetValue(selectedRange as! AXValue, .cfRange, &checkedRange),
+                    checkedRange.location == headingRange.location,
+                    checkedRange.length == headingRange.length else {
+                    try fail("CONFLICT: Subheading selection changed before styling.")
+                }
+                guard attr(editor, kAXValueAttribute) as? String == after,
+                    AXUIElementPerformAction(subheading, kAXPressAction as CFString) == .success else {
+                    try fail("VERIFY: Could not apply Subheading. Inspect before retrying.")
+                }
+            }
+            guard attr(editor, kAXValueAttribute) as? String == after else { try fail("VERIFY: Text changed while styling. Inspect before retrying.") }
         }
     } else {
         guard AXUIElementSetAttributeValue(editor, kAXSelectedTextAttribute as CFString, addition as CFString) == .success else { try fail("Native insertion failed. Inspect the note before retrying.") }

@@ -2,6 +2,8 @@
 
 - Native operations require macOS, Notes, and host-specific permissions. Formatted
   paste requires English menus and Swift. Only one Notes editor is supported.
+- Editor edits are interactive, not headless. `allow_ui=false` refuses them before
+  opening the editor. Background scripting still requires a logged-in macOS session.
 - A shared or remotely edited note can change between checks. Modified timestamps
   are not atomic concurrency control and may have limited precision. Locks are
   per server process; multiple clients do not share a global transaction lock.
@@ -9,7 +11,8 @@
 - Locked notes are refused. Attachment-note whole-body replacement is refused.
   Plain replacement removes rich formatting. This is not a backup tool.
 - Formatting supports only the documented subset. Imported heading levels can be
-  normalized by Notes. Native formatting can normalize whitespace at the edit edge.
+  normalized by Notes. Subheading is applied with its native command and verified.
+  Native formatting can normalize whitespace at the edit edge.
 - Attachment identities are checked after native edits. Byte hashes are verified
   by fixture tests, not automatically for every production update.
 - Search is title-only; account/folder traversal and pagination have practical

@@ -1,5 +1,5 @@
 ---
-status: candidate
+status: maintained
 ---
 # Repository contract — maintain a local Notes connector
 

@@ -9,7 +9,11 @@ converts a deliberately small markup subset to escaped HTML with explicit spacin
 Attachment-free plain edits use Notes' scripting HTML body. Attachment appends
 and exact-text replacements use the native editor. Formatted edits use the native
 Paste command with clipboard preservation, note/selection checks, content readback,
-and attachment-identity checks. They never rewrite an attached note's whole body.
+and attachment-identity checks. Third-level headings receive the native Subheading
+command because HTML import can map them to Heading. Ordered paragraph locations
+keep repeated labels separate; readback checks the requested heading text and style. They never rewrite an attached note's whole body.
+The `allow_ui=false` guard rejects editor routes before `prepare_append` can show
+a note. Editor discovery skips note lists, folder outlines, toolbars, and menus.
 Native tests export their own synthetic audio to compare its bytes before and after.
 
 Notes owns persistence and sync. No database writes, private framework invocation,

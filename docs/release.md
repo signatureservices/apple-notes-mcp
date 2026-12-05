@@ -4,7 +4,7 @@
 
 Review the staged source, MIT license, NOTICE, dependency lock, and client docs.
 Confirm no personal notes, user config, local absolute paths, or binary-analysis
-artifacts are staged. The candidate has no remote by default.
+artifacts are staged. Verify the configured remote before publication.
 
 ## 02 Verify
 
@@ -26,6 +26,8 @@ a disposable Notes account and the required permissions:
 APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/live_smoke.py
 APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/attachment_append.py
 APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/rich_text.py
+# Bring an app other than Notes to the foreground first.
+APPLE_NOTES_LIVE_TESTS=1 uv run python tests/manual_macos/background.py
 ```
 
 These scripts create/delete only their unique fixtures. Recently Deleted can retain

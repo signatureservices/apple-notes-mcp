@@ -46,3 +46,17 @@ def test_section_breaks_and_list_transition():
     html, plain = render_markdown("* Item\n\n## Next\n\nBody")
     assert "</ul><h2>Next</h2><div><br></div>" in html
     assert plain == "Item\nNext\nBody"
+
+
+def test_heading_styles_are_scoped_to_inserted_passage():
+    import pytest
+    from mcp_apple_notes_direct.formatting import paragraph_styles, verify_heading_styles
+
+    plan = paragraph_styles("## Same\n### **Same**\nBody\n### Same")
+    assert [p["level"] for p in plan] == [2, 3, 0, 3]
+    outside = "<h3>Same</h3>"
+    wrong = "<h2>Same</h2><h3>Same</h3><div>Body</div><h2>Same</h2>"
+    with pytest.raises(RuntimeError, match="heading styles"):
+        verify_heading_styles(outside + wrong + outside, plan, "Same\n")
+    correct = "<h2>Same</h2><h3><b>Same</b></h3><div>Body</div><h3>Same</h3>"
+    verify_heading_styles(outside + correct + outside, plan, "Same\n")

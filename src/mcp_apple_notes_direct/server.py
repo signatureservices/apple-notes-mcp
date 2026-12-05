@@ -102,9 +102,15 @@ async def update_note(
     content_format: Annotated[
         Literal["plain", "markdown"],
         Field(
-            description="Use markdown for native Notes headings, bold labels, bullets and readable spacing. Supports # through ###, **bold**, and * or - bullets; raw HTML is escaped. Only supported with replace_text."
+            description="Use markdown for native Notes headings, bold labels, bullets and readable spacing. Maps # to Title, ## to Heading, ### to Subheading. Supports **bold**, and * or - bullets; raw HTML is escaped. Only supported with replace_text."
         ),
     ] = "plain",
+    allow_ui: Annotated[
+        bool,
+        Field(
+            description="Set false for background-only operations: refuse edits that require opening the Notes editor before changing the note. Defaults to true."
+        ),
+    ] = True,
     old_text: Annotated[
         str | None,
         Field(
@@ -121,6 +127,7 @@ async def update_note(
         mode=mode,
         old_text=old_text,
         content_format=content_format,
+        allow_ui=allow_ui,
     )
 
 
