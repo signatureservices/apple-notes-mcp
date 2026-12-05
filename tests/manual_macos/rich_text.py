@@ -98,6 +98,31 @@ async def main():
                 assert "\n\n" in after["text"], "No paragraph spacing survived Notes import"
                 assert "<literal>" in after["text"] and "Unicode ✓" in after["text"]
                 assert before["attachment_count"] == after["attachment_count"]
+                refused = await c.call_tool(
+                    "update_note",
+                    {
+                        "note_id": n["id"],
+                        "expected_modified": after["modified"],
+                        "mode": "append",
+                        "text": "Background append must not change styles",
+                        "allow_ui": False,
+                    },
+                    raise_on_error=False,
+                )
+                assert refused.is_error and "BACKGROUND" in str(refused.content)
+                unchanged = await call("read_note", note_id=n["id"])
+                assert unchanged["html"] == after["html"]
+                await call(
+                    "update_note",
+                    note_id=n["id"],
+                    expected_modified=unchanged["modified"],
+                    mode="append",
+                    text="Native appended sentence",
+                    allow_ui=True,
+                )
+                appended = await call("read_note", note_id=n["id"])
+                assert appended["html"].count("<h3><b>Actions</b></h3>") == 2
+                assert appended["text"].rstrip().endswith("Native appended sentence")
                 subprocess.run(
                     [
                         "/usr/bin/osascript",

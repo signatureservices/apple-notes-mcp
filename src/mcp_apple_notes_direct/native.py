@@ -66,20 +66,28 @@ async def run_notes(action: str, **params) -> dict:
             params["text"] = rendered_text
         if action == "update" and params.get("mode") in ("append", "replace_text"):
             before = await _script("snapshot", note_id=params["note_id"])
-            if before["attachment_ids"] or params["mode"] == "replace_text":
+            if (
+                before["attachment_ids"]
+                or before.get("has_rich_text")
+                or params["mode"] == "replace_text"
+            ):
                 if not allow_ui:
                     raise ValueError(
                         "BACKGROUND: This edit requires the Notes editor. "
                         "No change was made. Retry with allow_ui=true only when window interaction is acceptable."
                     )
-                # No body assignment on this path: it removes attachments in Notes.
+                # Body reimport can remove attachments and downgrade native paragraph styles.
                 before = await _script(
                     "prepare_append",
                     note_id=params["note_id"],
                     expected_modified=params["expected_modified"],
                 )
                 if not params["text"] and params["mode"] == "append":
-                    return {k: v for k, v in before.items() if k not in ("text", "attachment_ids")}
+                    return {
+                        k: v
+                        for k, v in before.items()
+                        if k not in ("text", "attachment_ids", "has_rich_text")
+                    }
                 await _process(
                     ["/usr/bin/swift", str(_PACKAGE / "editor.swift")],
                     {
@@ -116,7 +124,11 @@ async def run_notes(action: str, **params) -> dict:
                             raise RuntimeError(
                                 "VERIFY: Native formatting did not persist; inspect before retrying."
                             )
-                result = {k: v for k, v in after.items() if k not in ("text", "attachment_ids")}
+                result = {
+                    k: v
+                    for k, v in after.items()
+                    if k not in ("text", "attachment_ids", "has_rich_text")
+                }
                 result.update(
                     edit_method="native_editor",
                     attachments_preserved=True,

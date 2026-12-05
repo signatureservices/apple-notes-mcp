@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Preserve native styles when appending to formatted notes by using the native editor.
+- Refuse those appends in background-only mode before any content or UI change.
+
 ## 1.1.0
 
 - Apply native Subheading for ### headings while preserving existing paste spacing.

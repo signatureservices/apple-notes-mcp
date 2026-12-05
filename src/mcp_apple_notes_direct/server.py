@@ -118,7 +118,7 @@ async def update_note(
         ),
     ] = None,
 ) -> dict:
-    """Append text or replace an attachment-free body after a timestamp check. Attachment appends use the native editor and require macOS Accessibility and Swift. Use replace_text with old_text to replace a transcript and preserve audio. Locked notes and whole-body attachment replacement are refused."""
+    """Append text or replace an attachment-free body after a timestamp check. Appends to notes with attachments or rich formatting use the native editor and require macOS Accessibility and Swift. Use replace_text with old_text to replace a transcript and preserve audio. Locked notes and whole-body attachment replacement are refused."""
     return await run_notes(
         "update",
         note_id=note_id,

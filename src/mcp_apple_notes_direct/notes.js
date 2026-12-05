@@ -45,6 +45,10 @@ function run() {
         return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
             .split(/\r?\n/).map(line => '<div>' + (line || '<br>') + '</div>').join('');
     }
+    function hasRichText(n) {
+        // Only plain div/br bodies are safe to reimport without losing native styles.
+        return /<[^>]+>/.test(n.body().replace(/<\/?div>|<br\s*\/?>/gi, ''));
+    }
     let result;
     if (p.action === 'locations') {
         result = {accounts: app.accounts().map(a => ({id: a.id(), name: a.name()})),
@@ -71,7 +75,7 @@ function run() {
         unlocked(n);
         if (p.action === 'prepare_append') revision(n);
         result = Object.assign(summary(n), {text: n.plaintext(),
-            attachment_ids: Array.from(new Set(n.attachments.id()))});
+            has_rich_text: hasRichText(n), attachment_ids: Array.from(new Set(n.attachments.id()))});
         if (p.action === 'prepare_append') app.show(n);
     } else if (p.action === 'create') {
         const target = p.folder_id ? folder(p.folder_id) : app.defaultAccount.defaultFolder;
@@ -83,6 +87,7 @@ function run() {
         unlocked(n);
         revision(n);
         if (n.attachments.length > 0) fail('UNSUPPORTED: Whole-body replacement can delete attachments. Use append for native in-place insertion.');
+        if (p.mode === 'append' && hasRichText(n)) fail('UNSUPPORTED: Appending to formatted notes requires the native editor to preserve styles.');
         n.body = p.mode === 'append' ? n.body() + html(p.text) : html(p.text);
         result = summary(n);
     } else if (p.action === 'move') {

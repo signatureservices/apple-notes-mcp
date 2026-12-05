@@ -33,12 +33,12 @@ For audio preservation, use the opt-in fixture tests in [release](release.md).
 ## Background operations
 
 Reads, searches, folder operations, note creation, moves, deletes, and ordinary
-attachment-free append/body replacement use Notes scripting without activating
+plain-note append and attachment-free body replacement use Notes scripting without activating
 its window. Notes must be installed and may launch in the background; macOS can
 still display an initial permission prompt.
 
 Set `allow_ui=false` on `update_note` to require a scripting-only edit. Exact text
-replacement and appending to notes with attachments are refused before opening
+replacement and appending to notes with attachments or rich formatting are refused before opening
 the editor or changing content. This prevents an agent from silently bringing
 Notes forward. It does not convert an editor operation into a background operation.
 

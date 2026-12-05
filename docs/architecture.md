@@ -6,7 +6,7 @@ resources. notes.js calls the public Notes scripting interface through osascript
 editor.swift uses macOS Accessibility for exact selected-text changes. formatting.py
 converts a deliberately small markup subset to escaped HTML with explicit spacing.
 
-Attachment-free plain edits use Notes' scripting HTML body. Attachment appends
+Plain-note appends and attachment-free body replacements use Notes' scripting HTML body. Attachment appends
 and exact-text replacements use the native editor. Formatted edits use the native
 Paste command with clipboard preservation, note/selection checks, content readback,
 and attachment-identity checks. Third-level headings receive the native Subheading

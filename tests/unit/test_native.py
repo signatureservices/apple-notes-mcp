@@ -134,3 +134,22 @@ async def test_background_only_allows_scripted_body_replace(monkeypatch):
     script.assert_awaited_once_with(
         "update", mode="replace", note_id="fixture", text="New", expected_modified="now"
     )
+
+
+async def test_background_append_to_formatted_note_is_refused(monkeypatch):
+    monkeypatch.setattr(native.sys, "platform", "darwin")
+    script = AsyncMock(return_value={"attachment_ids": [], "has_rich_text": True})
+    edit = AsyncMock()
+    monkeypatch.setattr(native, "_script", script)
+    monkeypatch.setattr(native, "_process", edit)
+    with pytest.raises(ValueError, match="BACKGROUND"):
+        await native.run_notes(
+            "update",
+            mode="append",
+            note_id="fixture",
+            text="Extra",
+            expected_modified="now",
+            allow_ui=False,
+        )
+    assert [c.args[0] for c in script.call_args_list] == ["snapshot"]
+    edit.assert_not_called()
